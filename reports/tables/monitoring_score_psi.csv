@@ -1,0 +1,4 @@
+comparaison,psi_score,statut
+train -> validation,0.000615376,stable
+train -> test,0.00121364,stable
+train -> test stressé (SIMULÉ),0.127171,à surveiller

@@ -1,0 +1,12 @@
+,mediane_non_defaut,mediane_defaut,moyenne_non_defaut,moyenne_defaut
+LIMIT_BAL,150000,90000,178100,130110
+AGE,34,34,35.4173,35.7257
+delay_count_6m,0,1,0.504194,1.99608
+max_delay_6m,0,2,0.470296,1.42827
+utilization_1,0.267498,0.492875,0.404876,0.490297
+utilization_avg,0.241623,0.462669,0.351391,0.449298
+pay_ratio_avg,0.198177,0.0718368,0.422951,0.314665
+months_paid_full,0,0,1.242,0.847197
+months_zero_payment,0,0,0.254751,0.778481
+avg_balance,21443.4,19781.3,45404.8,43470.5
+pay_amt_avg,2754,1612.42,5828.24,3328.22

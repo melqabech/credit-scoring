@@ -1,0 +1,11 @@
+variable,valeur,bin,points
+PAY_1,0,[-1.5 ; 0.5[,63
+max_delay_6m,0,< 0.5,58
+months_zero_payment,0,< 0.5,54
+PAY_3,0,[-0.5 ; 0.5[,53
+PAY_4,0,[-0.5 ; 0.5[,53
+PAY_5,0,[-0.5 ; 1[,53
+PAY_6,0,[-0.5 ; 1[,53
+months_revolving,6,>= 5.5,56
+pay_ratio_recent,0.0557637,[0.01999 ; 0.2889[,52
+pay_amt_avg,4526.83,"[3,960 ; 1.132e+04[",58

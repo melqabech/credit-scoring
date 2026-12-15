@@ -1,0 +1,27 @@
+variable,psi,statut,population
+AGE,0.00348279,stable,test
+utilization_avg,0.0027681,stable,test
+pay_amt_avg,0.00171617,stable,test
+LIMIT_BAL,0.00146843,stable,test
+PAY_1,0.00130507,stable,test
+pay_ratio_recent,0.00126292,stable,test
+max_delay_6m,0.00115604,stable,test
+months_revolving,0.00106388,stable,test
+months_zero_payment,0.000310102,stable,test
+PAY_6,0.00024954,stable,test
+PAY_5,0.000176591,stable,test
+PAY_3,7.58698e-05,stable,test
+PAY_4,6.61814e-05,stable,test
+pay_ratio_recent,0.840749,dérive significative,test stressé (SIMULÉ)
+utilization_avg,0.120732,à surveiller,test stressé (SIMULÉ)
+max_delay_6m,0.0896553,stable,test stressé (SIMULÉ)
+PAY_1,0.0653514,stable,test stressé (SIMULÉ)
+pay_amt_avg,0.0402313,stable,test stressé (SIMULÉ)
+months_revolving,0.0320891,stable,test stressé (SIMULÉ)
+PAY_3,0.0115445,stable,test stressé (SIMULÉ)
+AGE,0.00348279,stable,test stressé (SIMULÉ)
+LIMIT_BAL,0.00146843,stable,test stressé (SIMULÉ)
+months_zero_payment,0.000310102,stable,test stressé (SIMULÉ)
+PAY_6,0.00024954,stable,test stressé (SIMULÉ)
+PAY_5,0.000176591,stable,test stressé (SIMULÉ)
+PAY_4,6.61814e-05,stable,test stressé (SIMULÉ)
