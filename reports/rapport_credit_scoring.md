@@ -74,7 +74,7 @@ Extrait de la grille de points (complète dans `tables/scorecard_points.csv`) :
 | pay_amt_avg | < 49 NT$ | 37,6 % | 42 |
 | pay_amt_avg | ≥ 11 320 NT$ | 9,2 % | 67 |
 
-**Score individuel** : il s'obtient en additionnant les points. Par exemple, le client 898 (2 mois de retard sur toute la période, paiement récent de 4 % de la facture) obtient **462 points**, soit une PD de 75 %, et il a effectivement fait défaut. Le client 4620 obtient **553 points** (PD de 5 %).
+**Score individuel** : il s'obtient en additionnant les points. Par exemple, le client 898 (2 mois de retard sur toute la période, paiement récent de 4 % de la facture) obtient **461 points** en additionnant les points arrondis du tableau (462 avant arrondi, valeur affichée par `src.predict`), soit une PD de 75 %, et il a effectivement fait défaut. Le client 4620 obtient **553 points** (PD de 5 %).
 
 **Stabilité** : les classes apprises sur le train sont stables sur la validation et sur le test (PSI par variable < 0,002). L'ordre des taux de défaut est conservé pour 8 variables sur 10 ; il y a une légère inversion entre deux classes voisines de `months_revolving` et de `pay_amt_avg` (`tables/woe_bin_stability_*.csv`).
 
