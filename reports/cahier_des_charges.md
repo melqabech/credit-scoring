@@ -26,7 +26,7 @@ Remarque : un taux de 22 % en un mois est très élevé pour un défaut au sens 
 ## 3. Information disponible au moment de la décision
 Au 30 septembre 2005, la banque connaît : la limite de crédit, les caractéristiques socio-démographiques, et 6 mois d'historique (statut de remboursement `PAY_1..6`, factures `BILL_AMT1..6`, paiements `PAY_AMT1..6`). Toutes les variables du modèle sont construites uniquement à partir de ces informations (aucune variable postérieure à septembre).
 
-**Variable protégée** : `SEX` est exclue des modèles (risque de discrimination) et sert uniquement à l'audit d'équité. `AGE`, `EDUCATION` et `MARRIAGE` sont conservées ; leur usage devrait être validé par la conformité dans un contexte réel.
+**Variables sociodémographiques** : `SEX`, `AGE`, `EDUCATION` et `MARRIAGE` sont exclues des modèles (risque de discrimination, et aucun gain significatif pour `AGE`, `EDUCATION` et `MARRIAGE`). `SEX` et `AGE` servent à l'audit d'équité.
 
 ## 4. Coûts des erreurs (hypothèses de simulation)
 | Erreur | Conséquence | Coût relatif retenu |
@@ -40,7 +40,7 @@ Ces coûts sont des **hypothèses** (pas des données de banque) ; une analyse d
 - Découpage stratifié **60 % train / 20 % validation / 20 % test** (graine 42).
 - Train : apprentissage et sélection des hyperparamètres par validation croisée stratifiée 5 plis.
 - Validation : calibration (Platt / isotonique), choix du modèle final et du seuil.
-- Test : évaluation finale uniquement, jamais utilisé pour un choix.
+- Test : évaluation finale uniquement. Il a toutefois déjà été consulté pour la v1 : les chiffres de la v2 ne viennent pas d'un échantillon jamais vu.
 - Métriques : ROC-AUC (IC bootstrap), Gini, KS, PR-AUC, Brier, log-loss, ECE, Hosmer-Lemeshow, précision / rappel / F1, matrice de confusion, coût simulé ; test de DeLong pour comparer les AUC.
 
 ## 6. Modèles comparés
@@ -54,4 +54,5 @@ Ces coûts sont des **hypothèses** (pas des données de banque) ; une analyse d
 - Gini test ≥ 0,50 pour la scorecard, avec une IV par variable ≥ 0,02 et des classes stables (PSI < 0,10).
 - PD calibrées : ECE < 2 %, taux de défaut observé dans l'intervalle binomial de la PD moyenne pour chaque grade.
 - Gain d'un modèle avancé jugé significatif seulement si le test de DeLong donne p < 0,05.
+- PD cohérente : elle ne baisse pas quand le retard récent s'aggrave (contraintes de monotonie, test unitaire).
 - Chaque prédiction explicable (points de scorecard et valeurs SHAP).

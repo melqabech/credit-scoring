@@ -1,11 +1,8 @@
 variable,valeur,bin,points
-PAY_1,2,>= 1.5,15
-max_delay_6m,2,>= 1.5,45
-months_zero_payment,2,>= 1.5,47
-PAY_3,2,>= 0.5,48
-PAY_4,2,>= 0.5,49
-PAY_5,2,>= 1,48
-PAY_6,2,>= 1,48
-months_revolving,0,< 3.5,51
-pay_ratio_recent,0.0418232,[0.01999 ; 0.2889[,52
-pay_amt_avg,5542.67,"[3,960 ; 1.132e+04[",58
+PAY_1,2,>= 1.5,37
+delay_count_6m,3,>= 2.5,65
+months_zero_payment,1,[0.5 ; 1.5[,70
+months_revolving,3,< 3.5,72
+pay_amt_avg,1370,"[48.67 ; 2,038[",69
+LIMIT_BAL,40000,< 4.5e+04,71
+utilization_avg,0.852746,>= 0.832,65

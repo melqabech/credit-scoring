@@ -20,6 +20,8 @@ def load_raw(path=C.RAW_FILE) -> pd.DataFrame:
 def clean(df: pd.DataFrame) -> pd.DataFrame:
     """Corrige les modalités non documentées.
 
+    (EDUCATION et MARRIAGE ne servent qu'à l'EDA : elles sont exclues des modèles.)
+
     * EDUCATION : 0, 5, 6 ne sont pas documentés -> regroupés dans 4 (« autres »).
     * MARRIAGE : 0 non documenté -> 3 (« autres »).
     * PAY_k : -2 = pas de consommation, -1 = payé intégralement, 0 = crédit

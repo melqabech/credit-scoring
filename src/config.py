@@ -18,14 +18,21 @@ VALID_SIZE = 0.20
 CV_FOLDS = 5
 N_OPTUNA_TRIALS = 40
 
-# Variables protégées : exclues des modèles, utilisées uniquement pour l'audit d'équité.
-PROTECTED = ["SEX"]
+# Variables sociodémographiques : exclues des modèles, utilisées uniquement pour l'audit d'équité.
+PROTECTED = ["SEX", "AGE", "MARRIAGE", "EDUCATION"]
+AGE_BANDS = [0, 30, 40, 50, 120]
+AGE_LABELS = ["< 30 ans", "30-39 ans", "40-49 ans", "50 ans et +"]
 
 # Paramètres de la scorecard : 600 points pour une cote bons/mauvais de 50:1,
 # la cote double tous les 20 points (PDO).
 SCORE_BASE = 600
 ODDS_BASE = 50
 PDO = 20
+# Variables candidates : une seule par famille de comportement (pas de statuts mensuels
+# PAY_2..6 redondants avec le nombre de retards). Choix fait par CV sur le train.
+SCORECARD_POOL = ["PAY_1", "delay_count_6m", "months_zero_payment", "months_revolving",
+                  "pay_amt_avg", "LIMIT_BAL", "utilization_avg"]
+SCORECARD_CORR_MAX = 0.80
 
 # Hypothèses économiques (SIMULATION, pas des coûts réels de banque).
 COST_FN = 5.0   # client risqué accepté (perte ~ LGD x EAD)

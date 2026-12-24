@@ -5,7 +5,7 @@ Exemple :
 Ou en Python :
     from src.predict import CreditScorer
     scorer = CreditScorer()
-    scorer.score(df_clients)   # colonnes brutes UCI (LIMIT_BAL, EDUCATION, ..., PAY_AMT6)
+    scorer.score(df_clients)   # colonnes brutes UCI (LIMIT_BAL, PAY_0, ..., PAY_AMT6)
 """
 import argparse
 

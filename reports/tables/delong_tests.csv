@@ -1,9 +1,9 @@
 model,vs,delta_auc,p_value
-LR brute (benchmark),Scorecard WoE,-0.0301586,3.51969e-08
-LR régularisée (FE),Scorecard WoE,0.00822535,0.0197136
-Random Forest,Scorecard WoE,0.0238566,5.57455e-09
-XGBoost,Scorecard WoE,0.024824,2.08291e-09
-LightGBM,Scorecard WoE,0.0253406,5.26354e-10
-Stacking,Scorecard WoE,0.0249461,2.73188e-10
-XGBoost,LightGBM,-0.000516625,0.356828
-Stacking,XGBoost,0.000122096,0.804465
+LR brute (benchmark),Scorecard WoE,-0.0369562,5.91107e-14
+LR régularisée (FE),Scorecard WoE,0.00138524,0.617006
+Random Forest,Scorecard WoE,0.0194279,2.54782e-08
+XGBoost,Scorecard WoE,0.0188983,9.82926e-10
+LightGBM,Scorecard WoE,0.0196264,1.65804e-09
+Stacking,Scorecard WoE,0.0189807,2.75094e-10
+XGBoost,LightGBM,-0.000728026,0.282283
+Stacking,XGBoost,8.23307e-05,0.823795

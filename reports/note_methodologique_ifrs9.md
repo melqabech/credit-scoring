@@ -22,15 +22,17 @@ $$ECL = PD \times LGD \times EAD$$
 
 Un vrai SICR compare la PD actuelle à la PD **à l'origination**, absente de ce dataset. La règle utilisée est donc une approximation.
 
+**Simplification importante** : la colonne « Horizon de la PD » décrit ce que demande la norme. Dans cette étude, la **même PD à 1 mois** est utilisée aux Stages 1 et 2 ; aucune PD 12 mois ni PD sur la durée de vie n'est calculée.
+
 ## 3. Résultats sur le portefeuille test (6 000 clients)
 | Stage | Clients | EAD (M NT$) | ECL (M NT$) | Taux de couverture |
 |---|---|---|---|---|
-| 1 | 4 387 | 527,8 | 42,3 | 8,0 % |
-| 2 | 1 506 | 126,2 | 44,3 | 35,1 % |
+| 1 | 4 432 | 533,1 | 43,1 | 8,1 % |
+| 2 | 1 461 | 120,8 | 42,9 | 35,5 % |
 | 3 | 107 | 7,9 | 5,9 | 75,0 % |
-| **Total** | 6 000 | 661,9 | 92,5 | **14,0 %** |
+| **Total** | 6 000 | 661,9 | 91,9 | **13,9 %** |
 
-Par grade, le taux de couverture va de 3,1 % (grade A) à 56,5 % (grade G) (`tables/ifrs9_ecl_by_grade.csv`). La sensibilité LGD × CCF donne un taux de couverture entre 8,1 % et 16,7 % (`tables/ifrs9_sensitivity.csv`).
+Par grade, le taux de couverture va de 3,1 % (grade A) à 55,2 % (grade G) (`tables/ifrs9_ecl_by_grade.csv`). La sensibilité LGD × CCF donne un taux de couverture entre 8,1 % et 16,6 % (`tables/ifrs9_sensitivity.csv`).
 
 ## 4. Pourquoi ces chiffres sont élevés, et ce qui manque pour un calcul conforme
 1. **Horizon et définition** : la PD du modèle est une probabilité d'incident de paiement **le mois suivant** (taux moyen 22 %), pas une PD de défaut à 90 jours à 12 mois. L'utiliser telle quelle comme PD 12 mois surestime fortement les provisions. Une conversion par hazard constant, 1 − (1 − PD)^12, n'aurait aucun sens ici (≈ 95 %).

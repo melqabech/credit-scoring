@@ -26,6 +26,7 @@ from src import evaluate as ev
 from src import calibration as cal
 from src import monitoring as mon
 from src import ifrs9
+from src import robustness as rb
 from src.woe import WoEBinner
 from src import scorecard as sc
 from src.plots import setup, save
@@ -177,11 +178,11 @@ def eda(raw, df):
 # ---------------------------------------------------------------- 3. Scorecard WoE
 def scorecard(train, valid, test):
     feats = fe.MODEL_FEATURES
-    binner = WoEBinner(max_bins=6, min_bin_frac=0.05, nominal=fe.CATEGORICAL).fit(train[feats], train[C.TARGET])
+    binner = WoEBinner(max_bins=6, min_bin_frac=0.05).fit(train[feats], train[C.TARGET])
     table(binner.iv_.rename("iv").reset_index().rename(columns={"index": "variable"}), "woe_information_value")
     table(binner.table(), "woe_bins_all")
     Xw_tr = binner.transform(train[feats])
-    selected = sc.select_variables(binner, Xw_tr)
+    selected = sc.select_variables(binner, Xw_tr[C.SCORECARD_POOL])
     lr, final_vars = sc.fit_scorecard_lr(Xw_tr, train[C.TARGET], selected)
     points, factor, offset = sc.build_points_table(binner, lr, final_vars)
     table(points, "scorecard_points")
@@ -272,8 +273,8 @@ def train_models(train, valid, binner, lr_sc, sc_vars, fast=False):
     oof = np.column_stack([
         cross_val_predict(LogisticRegression(C=float(np.atleast_1d(lr_sc.C_)[0]), max_iter=2000), Xw, ytr,
                           cv=M.CV, method="predict_proba")[:, 1],
-        cross_val_predict(M._xgb(xgb_best), Xtr, ytr, cv=M.CV, method="predict_proba")[:, 1],
-        cross_val_predict(M._lgbm(lgb_best), Xtr, ytr, cv=M.CV, method="predict_proba")[:, 1]])
+        cross_val_predict(M._xgb(xgb_best, feats), Xtr, ytr, cv=M.CV, method="predict_proba")[:, 1],
+        cross_val_predict(M._lgbm(lgb_best, feats), Xtr, ytr, cv=M.CV, method="predict_proba")[:, 1]])
     meta = LogisticRegression(max_iter=1000).fit(np.log(oof / (1 - oof)), ytr)
     models["Stacking"] = ("stack", meta, None)
     info["Stacking"] = {"meta_coefs": dict(zip(["scorecard", "xgb", "lgbm"], meta.coef_[0].tolist()))}
@@ -553,15 +554,37 @@ def explain(models, binner, test, sc_vars, points, pt_final):
 
 # ---------------------------------------------------------------- 10. Équité
 def fairness(test, pt, thr):
-    rows = []
-    for sex, lab in [(1, "Homme"), (2, "Femme")]:
-        m = (test["SEX"] == sex).to_numpy()
-        y = test[C.TARGET].to_numpy()[m]
-        rows.append({"groupe": lab, "n": int(m.sum()), "taux_defaut_observe": y.mean(), "pd_moyenne": pt[m].mean(),
-                     "auc": roc_auc_score(y, pt[m]), "taux_refus": (pt[m] >= thr).mean(),
-                     "rappel": ((pt[m] >= thr) & (y == 1)).sum() / max((y == 1).sum(), 1)})
-    f = table(pd.DataFrame(rows), "fairness_by_sex")
-    RESULTS["fairness"] = f.to_dict("records")
+    y = test[C.TARGET].to_numpy()
+    refus = pt >= thr
+    age = pd.cut(test["AGE"], C.AGE_BANDS, labels=C.AGE_LABELS, right=False)
+    for key, groups in [("sex", test["SEX"].map({1: "Homme", 2: "Femme"})), ("age", age)]:
+        rows = []
+        for lab in (["Homme", "Femme"] if key == "sex" else C.AGE_LABELS):
+            m = (groups == lab).to_numpy()
+            rows.append({"groupe": lab, "n": int(m.sum()), "taux_defaut_observe": y[m].mean(), "pd_moyenne": pt[m].mean(),
+                         "auc": roc_auc_score(y[m], pt[m]), "taux_refus": refus[m].mean(),
+                         "rappel": refus[m & (y == 1)].mean(), "taux_faux_positifs": refus[m & (y == 0)].mean()})
+        f = table(pd.DataFrame(rows), f"fairness_by_{key}")
+        RESULTS[f"fairness_{key}"] = f.to_dict("records")
+
+
+# ---------------------------------------------------------------- 10 bis. Robustesse
+def robustness(raw, df, train, test, fast=False):
+    lr_p = {k: v for k, v in RESULTS["model_tuning"]["LR régularisée (FE)"].items()}
+    xgb_p = RESULTS["model_tuning"]["XGBoost"]["params"]
+    abl, tests = rb.ablation(train, test, lr_p, xgb_p)
+    table(abl, "robustness_ablation")
+    table(tests, "robustness_ablation_delong")
+    rep = table(rb.repeated_splits(df, xgb_p, n=2 if fast else 12), "robustness_repeated_splits")
+    mono = table(rb.monotonicity_check(train, raw.loc[test.index], xgb_p), "robustness_monotonicity")
+    RESULTS["robustness"] = {"ablation": abl.to_dict("records"), "delong": tests.to_dict("records"),
+                             "monotonicity": mono.to_dict("records"),
+                             "repeated_splits": {"n": len(rep), "tests": 7 * len(rep),
+                                                 "p_inf_5pct": int(rep["grades_p_inf_5pct"].sum()),
+                                                 "toujours_croissant": bool(rep["defaut_croissant"].all()),
+                                                 "auc_min": float(rep["auc"].min()), "auc_max": float(rep["auc"].max()),
+                                                 "auc_moyenne": float(rep["auc"].mean())}}
+    log("Robustesse terminée")
 
 
 # ---------------------------------------------------------------- 11. Monitoring
@@ -682,11 +705,11 @@ def main(fast=False):
     binner, lr_sc, sc_vars, points, factor, offset = scorecard(train, valid, test)
     cache = C.MODELS_DIR / "_cache_fast.joblib"
     if fast and cache.exists():
-        models = joblib.load(cache)
+        models, RESULTS["model_tuning"] = joblib.load(cache)
     else:
         models = train_models(train, valid, binner, lr_sc, sc_vars, fast=fast)
         if fast:
-            joblib.dump(models, cache)
+            joblib.dump((models, RESULTS["model_tuning"]), cache)
     preds = evaluate_models(models, binner, valid, test)
     calibrators, _ = calibrate(preds, valid, test)
 
@@ -712,6 +735,7 @@ def main(fast=False):
     grades(pv, pt, yv, test[C.TARGET].to_numpy(), ptr, train[C.TARGET].to_numpy())
     explain(models, binner, test, sc_vars, points, pt)
     fairness(test, pt, thr)
+    robustness(raw, df, train, test, fast=fast)
     monitoring(models, binner, final_cal, final_name, raw, train, valid, test, ptr, pv, pt, factor, offset, sc_vars)
     ifrs9_study(test, pt)
 

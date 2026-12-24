@@ -2,10 +2,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from src import config as C
 from src import data_processing as dp
 from src import features as fe
 from src import evaluate as ev
+from src import models as M
 from src.monitoring import psi
+from src.robustness import worsen_recent_delay
 from src.woe import WoEBinner
 
 
@@ -25,8 +28,16 @@ def test_cleaning(data):
     assert set(data["MARRIAGE"].unique()) <= {1, 2, 3}
 
 
-def test_protected_variable_excluded():
-    assert "SEX" not in fe.MODEL_FEATURES
+def test_protected_variables_excluded():
+    assert not set(C.PROTECTED) & set(fe.MODEL_FEATURES + C.SCORECARD_POOL)
+
+
+def test_monotone_pd_when_delay_worsens(data):
+    """À partir de données brutes, un mois de retard récent en plus ne fait jamais baisser la PD."""
+    f = fe.MODEL_FEATURES
+    m = M._xgb({"n_estimators": 60, "max_depth": 4}, f).fit(data[f].iloc[:6000], data["default"].iloc[:6000])
+    base, worse = (fe.build_features(d)[f] for d in worsen_recent_delay(dp.clean(dp.load_raw()).iloc[6000:12000]))
+    assert (m.predict_proba(worse)[:, 1] >= m.predict_proba(base)[:, 1] - 1e-6).all()
 
 
 def test_features_rowwise_no_leakage(data):

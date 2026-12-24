@@ -12,7 +12,7 @@ from lightgbm import LGBMClassifier
 from xgboost import XGBClassifier
 
 from . import config as C
-from .features import CATEGORICAL
+from .features import MONOTONE
 
 optuna.logging.set_verbosity(optuna.logging.WARNING)
 CV = StratifiedKFold(C.CV_FOLDS, shuffle=True, random_state=C.SEED)
@@ -22,14 +22,16 @@ def _signed_log(x):
     return np.sign(x) * np.log1p(np.abs(x))
 
 
-def logistic_pipeline(features):
-    num = [f for f in features if f not in CATEGORICAL]
-    pre = ColumnTransformer([
-        ("num", Pipeline([("log", FunctionTransformer(_signed_log, feature_names_out="one-to-one")),
-                          ("sc", StandardScaler())]), num),
-        ("cat", OneHotEncoder(drop="first", handle_unknown="ignore"), [c for c in features if c in CATEGORICAL]),
-    ])
-    return Pipeline([("pre", pre), ("lr", LogisticRegression(solver="saga", max_iter=5000, random_state=C.SEED))])
+def logistic_pipeline(features, categorical=()):
+    """categorical : variables codées en modalités (one-hot) au lieu d'être lues comme des nombres."""
+    cat = [f for f in features if f in categorical]
+    num = [f for f in features if f not in categorical]
+    steps = [("num", Pipeline([("log", FunctionTransformer(_signed_log, feature_names_out="one-to-one")),
+                               ("sc", StandardScaler())]), num)]
+    if cat:
+        steps.append(("cat", OneHotEncoder(handle_unknown="ignore", min_frequency=50), cat))
+    return Pipeline([("pre", ColumnTransformer(steps)),
+                     ("lr", LogisticRegression(solver="saga", max_iter=5000, random_state=C.SEED))])
 
 
 def tune_logistic(X, y, features):
@@ -51,13 +53,19 @@ def tune_random_forest(X, y, n_iter=15):
     return rs.best_estimator_, rs.best_params_, rs.best_score_
 
 
-def _xgb(params):
+def constraints(features):
+    return [MONOTONE.get(f, 0) for f in features]
+
+
+def _xgb(params, features, monotone=True):
+    mc = {"monotone_constraints": tuple(constraints(features))} if monotone else {}
     return XGBClassifier(objective="binary:logistic", eval_metric="logloss", tree_method="hist",
-                         n_jobs=4, random_state=C.SEED, **params)
+                         n_jobs=4, random_state=C.SEED, **mc, **params)
 
 
-def _lgbm(params):
-    return LGBMClassifier(objective="binary", n_jobs=4, random_state=C.SEED, verbose=-1, **params)
+def _lgbm(params, features, monotone=True):
+    mc = {"monotone_constraints": constraints(features)} if monotone else {}
+    return LGBMClassifier(objective="binary", n_jobs=4, random_state=C.SEED, verbose=-1, **mc, **params)
 
 
 def tune_xgboost(X, y, n_trials=C.N_OPTUNA_TRIALS):
@@ -71,10 +79,10 @@ def tune_xgboost(X, y, n_trials=C.N_OPTUNA_TRIALS):
              "reg_alpha": trial.suggest_float("reg_alpha", 1e-3, 10, log=True),
              "reg_lambda": trial.suggest_float("reg_lambda", 1e-2, 50, log=True),
              "gamma": trial.suggest_float("gamma", 0, 5)}
-        return cross_val_score(_xgb(p), X, y, cv=CV, scoring="roc_auc").mean()
+        return cross_val_score(_xgb(p, list(X.columns)), X, y, cv=CV, scoring="roc_auc").mean()
     study = optuna.create_study(direction="maximize", sampler=optuna.samplers.TPESampler(seed=C.SEED))
     study.optimize(objective, n_trials=n_trials)
-    model = _xgb(study.best_params).fit(X, y)
+    model = _xgb(study.best_params, list(X.columns)).fit(X, y)
     return model, study.best_params, study.best_value, study.trials_dataframe()
 
 
@@ -89,9 +97,9 @@ def tune_lightgbm(X, y, n_trials=C.N_OPTUNA_TRIALS):
              "colsample_bytree": trial.suggest_float("colsample_bytree", 0.4, 1.0),
              "reg_alpha": trial.suggest_float("reg_alpha", 1e-3, 10, log=True),
              "reg_lambda": trial.suggest_float("reg_lambda", 1e-2, 50, log=True)}
-        return cross_val_score(_lgbm(p), X, y, cv=CV, scoring="roc_auc").mean()
+        return cross_val_score(_lgbm(p, list(X.columns)), X, y, cv=CV, scoring="roc_auc").mean()
     study = optuna.create_study(direction="maximize", sampler=optuna.samplers.TPESampler(seed=C.SEED))
     study.optimize(objective, n_trials=n_trials)
     params = dict(study.best_params, subsample_freq=1)
-    model = _lgbm(params).fit(X, y)
+    model = _lgbm(params, list(X.columns)).fit(X, y)
     return model, params, study.best_value, study.trials_dataframe()

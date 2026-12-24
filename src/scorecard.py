@@ -6,9 +6,9 @@ from sklearn.linear_model import LogisticRegressionCV
 from . import config as C
 
 
-def select_variables(binner, X_woe, iv_min=0.02, corr_max=0.70, max_vars=12):
+def select_variables(binner, X_woe, iv_min=0.02, corr_max=C.SCORECARD_CORR_MAX, max_vars=12):
     """IV >= iv_min, puis filtre de corrélation (on garde la variable à plus forte IV)."""
-    iv = binner.iv_[binner.iv_ >= iv_min]
+    iv = binner.iv_[binner.iv_.index.isin(X_woe.columns) & (binner.iv_ >= iv_min)]
     kept = []
     corr = X_woe[iv.index].corr().abs()
     for v in iv.index:

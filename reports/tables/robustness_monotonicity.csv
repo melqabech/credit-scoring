@@ -1,0 +1,3 @@
+modele,clients,part_pd_en_baisse,baisse_max,variation_moyenne
+sans contrainte,1321,0.309614,0.0988582,0.0973928
+avec contraintes,1321,0,-0,0.139295

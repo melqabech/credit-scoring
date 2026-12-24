@@ -1,0 +1,8 @@
+modele,cv_auc,test_auc
+"Logistique, variables brutes",0.741728,0.725552
+"Logistique, variables brutes, retards en modalités",0.776919,0.760383
+"Logistique, variables construites",0.780665,0.763987
+"XGBoost, variables brutes",0.784688,0.779511
+"XGBoost, variables construites",0.788253,0.782476
+"XGBoost, variables construites + monotonie (final)",0.788156,0.7815
+"XGBoost final + âge, situation familiale, études",0.78843,0.782141

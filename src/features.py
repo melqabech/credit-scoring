@@ -84,10 +84,17 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-RAW_FEATURES = ["LIMIT_BAL", "EDUCATION", "MARRIAGE", "AGE"] + PAY_STATUS + BILL + PAYAMT
+RAW_FEATURES = ["LIMIT_BAL"] + PAY_STATUS + BILL + PAYAMT
 ENGINEERED = list(FEATURE_DICTIONARY)
-MODEL_FEATURES = RAW_FEATURES + ENGINEERED  # SEX exclu (variable protégée)
-CATEGORICAL = ["EDUCATION", "MARRIAGE"]
+MODEL_FEATURES = RAW_FEATURES + ENGINEERED  # sans SEX, AGE, MARRIAGE, EDUCATION (config.PROTECTED)
+
+# Contraintes de monotonie des boostings : +1 = la PD ne peut pas baisser quand la variable
+# augmente (retards), -1 = elle ne peut pas monter (paiements, limite). Conséquence assumée :
+# les états sans retard de PAY_k (-2, -1, 0) sont ordonnés ; les variables months_paid_full,
+# months_no_use et months_revolving, non contraintes, permettent de les distinguer.
+MONOTONE = {**{c: 1 for c in PAY_STATUS + ["delay_count_6m", "delay_count_3m", "max_delay_6m", "max_delay_3m",
+                                          "delay_recent", "delay_trend", "months_zero_payment"]},
+            **{c: -1 for c in PAYAMT + ["pay_amt_avg", "LIMIT_BAL", "log_limit"]}}
 
 
 def feature_dictionary_frame() -> pd.DataFrame:
