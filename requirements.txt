@@ -13,3 +13,6 @@ pytest
 nbformat
 nbconvert
 ipykernel
+interpret-core==0.7.8
+streamlit==1.69.0
+altair==6.4.0

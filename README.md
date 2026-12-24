@@ -31,7 +31,7 @@ Limites assumées : données anciennes, d'un seul pays et d'une seule banque ; h
 
 Protocole : découpage stratifié **60 % train** (apprentissage et CV 5 plis), **20 % validation** (calibration, choix du seuil et du modèle) et **20 % test** (évaluation finale uniquement). `SEX`, `AGE`, `MARRIAGE` et `EDUCATION` sont exclues des modèles ; le sexe et l'âge servent à l'audit d'équité. Le test avait déjà été consulté pour la v1 du projet.
 
-## Résultats (échantillon test)
+## Résultats de la version 2 (échantillon test)
 | Modèle | AUC | Gini | KS | Brier | ECE |
 |---|---|---|---|---|---|
 | Logistique, variables brutes | 0,726 | 0,451 | 0,384 | 0,146 | 3,0 % |
@@ -52,12 +52,30 @@ Protocole : découpage stratifié **60 % train** (apprentissage et CV 5 plis), *
 
 Rapport complet : [`reports/rapport_credit_scoring.md`](reports/rapport_credit_scoring.md) · Note IFRS 9 : [`reports/note_methodologique_ifrs9.md`](reports/note_methodologique_ifrs9.md) · Tableau de bord : [`dashboard/monitoring_dashboard.png`](dashboard/monitoring_dashboard.png)
 
+## Version 3 : le refus expliqué et réparable
+Quand le modèle signale un client, que peut-il faire pour repasser sous le seuil ? On simule ses **mois à venir** (le passé ne se change pas) et on cherche un plan de paiement réaliste.
+
+- **Défaut trouvé** : pour 43 % des clients signalés, payer davantage pouvait faire *monter* la PD du modèle v2.
+- **Modèle cohérent** : ce taux tombe à 0 %, pour 0,7 point d'AUC de moins (0,774 contre 0,782, significatif) et un coût par client non significativement différent.
+- **Deux fois plus de clients avec un plan** : 57 % contre 28 % des clients signalés (dont 30 % à condition d'étaler le rattrapage).
+- **Contrôle sur des clients réels sortis d'un retard** : 41 % de défaut après 1 mois sans retard, 23 % après 3 mois ; le modèle prévoit 42 % et 25 %.
+
+![Clients réels](reports/figures/17_recours_clients_reels.png)
+
+Le plan dit comment le score réagirait, pas l'effet causal d'un remboursement. Détails : [`reports/rapport_recours_v3.md`](reports/rapport_recours_v3.md).
+
+```bash
+python run_recourse.py                      # ≈ 2 min (--tune pour refaire les réglages)
+python -m src.letter --id 898               # réponse à un client
+streamlit run dashboard/app_recours.py      # page de démonstration
+```
+
 ## Structure
 ```
 credit_scoring/
 ├── data/raw/                 # fichier UCI d'origine (.xls)
 ├── data/processed/           # dataset enrichi (généré)
-├── notebooks/                # 01_eda → 05_explainability (exécutés)
+├── notebooks/                # 01_eda → 06_recours (exécutés)
 ├── src/
 │   ├── config.py             # chemins, graines, hypothèses métier
 │   ├── data_processing.py    # chargement, nettoyage, découpage
@@ -70,19 +88,24 @@ credit_scoring/
 │   ├── monitoring.py         # PSI / CSI, scénario de stress
 │   ├── robustness.py         # ablation, 12 découpages, test de monotonie
 │   ├── ifrs9.py              # ECL = PD × LGD × EAD, staging
+│   ├── recourse.py           # v3 : simulation des mois à venir, plans, contrôles
+│   ├── ebm.py                # v3 : modèle lisible (EBM)
+│   ├── letter.py             # v3 : réponse au client
 │   └── predict.py            # scoring d'un client (PD, grade, score, décision)
 ├── models/                   # artefacts entraînés (générés)
 ├── reports/                  # rapport, cahier des charges, note IFRS 9, figures/, tables/, results.json
-├── dashboard/                # tableau de bord de suivi
+├── dashboard/                # tableau de bord de suivi, page de démonstration (app_recours.py)
 ├── tests/                    # tests unitaires (pytest)
-└── run_pipeline.py           # exécute tout le projet
+├── run_pipeline.py           # exécute le projet jusqu'à la v2
+└── run_recourse.py           # ajoute la v3
 ```
 
 ## Reproduire
 ```bash
 pip install -r requirements.txt
 python run_pipeline.py          # ≈ 12 min sur 4 cœurs (Optuna 40 essais par modèle)
-pytest -q tests                 # 9 tests
+python run_recourse.py          # version 3
+pytest -q tests                 # 17 tests
 python -m src.predict --id 898  # scorer un client du dataset
 jupyter nbconvert --to notebook --execute --inplace notebooks/*.ipynb
 ```

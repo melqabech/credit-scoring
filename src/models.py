@@ -53,12 +53,14 @@ def tune_random_forest(X, y, n_iter=15):
     return rs.best_estimator_, rs.best_params_, rs.best_score_
 
 
-def constraints(features):
-    return [MONOTONE.get(f, 0) for f in features]
+def constraints(features, rules=MONOTONE):
+    return [rules.get(f, 0) for f in features]
 
 
 def _xgb(params, features, monotone=True):
-    mc = {"monotone_constraints": tuple(constraints(features))} if monotone else {}
+    """monotone : True (contraintes de la v2), False (aucune) ou un dictionnaire {variable: sens}."""
+    rules = monotone if isinstance(monotone, dict) else MONOTONE
+    mc = {"monotone_constraints": tuple(constraints(features, rules))} if monotone else {}
     return XGBClassifier(objective="binary:logistic", eval_metric="logloss", tree_method="hist",
                          n_jobs=4, random_state=C.SEED, **mc, **params)
 
@@ -68,7 +70,7 @@ def _lgbm(params, features, monotone=True):
     return LGBMClassifier(objective="binary", n_jobs=4, random_state=C.SEED, verbose=-1, **mc, **params)
 
 
-def tune_xgboost(X, y, n_trials=C.N_OPTUNA_TRIALS):
+def tune_xgboost(X, y, n_trials=C.N_OPTUNA_TRIALS, monotone=True):
     def objective(trial):
         p = {"n_estimators": trial.suggest_int("n_estimators", 150, 800, step=50),
              "learning_rate": trial.suggest_float("learning_rate", 0.01, 0.15, log=True),
@@ -79,10 +81,10 @@ def tune_xgboost(X, y, n_trials=C.N_OPTUNA_TRIALS):
              "reg_alpha": trial.suggest_float("reg_alpha", 1e-3, 10, log=True),
              "reg_lambda": trial.suggest_float("reg_lambda", 1e-2, 50, log=True),
              "gamma": trial.suggest_float("gamma", 0, 5)}
-        return cross_val_score(_xgb(p, list(X.columns)), X, y, cv=CV, scoring="roc_auc").mean()
+        return cross_val_score(_xgb(p, list(X.columns), monotone), X, y, cv=CV, scoring="roc_auc").mean()
     study = optuna.create_study(direction="maximize", sampler=optuna.samplers.TPESampler(seed=C.SEED))
     study.optimize(objective, n_trials=n_trials)
-    model = _xgb(study.best_params, list(X.columns)).fit(X, y)
+    model = _xgb(study.best_params, list(X.columns), monotone).fit(X, y)
     return model, study.best_params, study.best_value, study.trials_dataframe()
 
 

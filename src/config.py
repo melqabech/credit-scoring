@@ -40,6 +40,20 @@ COST_FP = 1.0   # client solvable refusé (marge perdue)
 LGD = 0.75      # LGD hypothétique pour une carte de crédit non garantie
 CCF = 0.50      # facteur de conversion hypothétique de la part non tirée
 
+# Recours du client (v3) : un plan ne porte que sur les mois À VENIR, le passé ne se change pas.
+RECOURSE_HORIZON = 6        # mois simulés au plus (la fenêtre d'historique du modèle fait 6 mois)
+RECOURSE_MIN_RATE = 0.05    # paiement minimal pour être « à jour » : 5 % de la facture. Dans les données,
+                            # 90 % des mois « minimum payé » sont au-dessus de 3,6 %, médiane 5,5 %.
+RECOURSE_MONTHLY_RATE = 0.015  # intérêts mensuels sur le solde non payé (HYPOTHÈSE)
+RECOURSE_PAY_GRID = [0.0, 0.05, 0.075, 0.10, 0.15, 0.20, 0.30, 0.40, 0.60, 0.80, 1.0]  # paiement mensuel / solde actuel
+RECOURSE_SPEND_GRID = [1.0, 0.5, 0.0]  # achats futurs / achats habituels du client
+RECOURSE_MARGINS = [0.0, 0.005, 0.01, 0.015, 0.02, 0.025, 0.03]  # marges candidates sous le seuil
+RECOURSE_MIN_HOLD = 0.90    # part minimale des plans qui doit tenir quand le modèle est réentraîné
+RECOURSE_N_REFITS = 8       # nombre de réentraînements (bootstrap) pour le vérifier
+
+# Modèle lisible (v3) : EBM sur les 7 variables de la scorecard.
+EBM_INTERACTIONS = [0, 1, 2, 3, 5]
+
 # Échelle maîtresse de PD (grades de risque A à G)
 PD_GRADES = [0.0, 0.05, 0.10, 0.15, 0.25, 0.40, 0.60, 1.0001]
 GRADE_LABELS = ["A", "B", "C", "D", "E", "F", "G"]

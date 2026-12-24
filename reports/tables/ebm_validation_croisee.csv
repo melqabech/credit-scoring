@@ -1,0 +1,11 @@
+contraintes,interactions,cv_auc,part_pd_baisse_si_retard
+True,0,0.781515,0
+True,1,0.782189,0
+True,2,0.782189,0
+True,3,0.782189,0
+True,5,0.782189,0
+False,0,0.782486,0.0556391
+False,1,0.782729,0.0556391
+False,2,0.783701,0.0556391
+False,3,0.783979,0.0556391
+False,5,0.784433,0.0556391

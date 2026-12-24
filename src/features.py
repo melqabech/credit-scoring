@@ -5,6 +5,8 @@ Toutes les variables sont calculées uniquement à partir des 6 mois d'historiqu
 d'octobre. Aucune statistique n'est apprise sur l'échantillon (pas de fuite) :
 les transformations sont ligne à ligne.
 """
+import warnings
+
 import numpy as np
 import pandas as pd
 
@@ -71,7 +73,8 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
     pay_k = pamt[:, :5]              # PAY_AMT1..5
     ratio = np.where(prev_bill > 0, pay_k / np.maximum(prev_bill, EPS), np.nan)
     ratio = np.clip(ratio, 0, 2)
-    with np.errstate(all="ignore"):
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)   # clients sans facture : moyenne vide -> 1
         out["pay_ratio_avg"] = np.where(np.isnan(ratio).all(1), 1.0, np.nanmean(ratio, 1))
     out["pay_ratio_recent"] = np.where(np.isnan(ratio[:, 0]), 1.0, ratio[:, 0])
     out["pay_amt_avg"] = pamt.mean(1)
@@ -95,6 +98,21 @@ MODEL_FEATURES = RAW_FEATURES + ENGINEERED  # sans SEX, AGE, MARRIAGE, EDUCATION
 MONOTONE = {**{c: 1 for c in PAY_STATUS + ["delay_count_6m", "delay_count_3m", "max_delay_6m", "max_delay_3m",
                                           "delay_recent", "delay_trend", "months_zero_payment"]},
             **{c: -1 for c in PAYAMT + ["pay_amt_avg", "LIMIT_BAL", "log_limit"]}}
+
+
+# v3 : modèle « cohérent ». La PD ne doit pas non plus monter quand le client rembourse davantage.
+# Un paiement plus élevé réduit le solde et l'utilisation, et peut changer le mois de « minimum payé »
+# à « payé en totalité ». Toutes les variables touchées reçoivent donc un sens. Trois sont retirées :
+# months_revolving et months_no_use (dans les données, le client qui ne paie que le minimum fait un peu
+# moins défaut que celui qui solde tout : le modèle en déduisait qu'il vaut mieux ne pas rembourser),
+# et bill_volatility (un paiement peut la faire monter ou baisser).
+MONOTONE_COHERENT = {
+    **MONOTONE,
+    **{c: 1 for c in BILL + ["utilization_1", "utilization_avg", "utilization_max", "utilization_trend",
+                             "avg_balance", "balance_growth"]},
+    **{c: -1 for c in ["headroom", "pay_ratio_avg", "pay_ratio_recent", "pay_trend", "pay_to_limit",
+                       "months_paid_full"]}}
+COHERENT_FEATURES = [f for f in MODEL_FEATURES if f not in ("months_revolving", "months_no_use", "bill_volatility")]
 
 
 def feature_dictionary_frame() -> pd.DataFrame:

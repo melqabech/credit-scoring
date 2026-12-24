@@ -1,0 +1,14 @@
+{
+ "cv_auc": 0.7827144214727004,
+ "params": {
+  "n_estimators": 350,
+  "learning_rate": 0.012928632266187455,
+  "max_depth": 5,
+  "min_child_weight": 7.478080139832864,
+  "subsample": 0.6162823647072517,
+  "colsample_bytree": 0.6614834528376473,
+  "reg_alpha": 0.006386857071552041,
+  "reg_lambda": 34.76089156543027,
+  "gamma": 0.5930965945863287
+ }
+}

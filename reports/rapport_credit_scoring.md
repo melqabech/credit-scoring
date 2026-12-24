@@ -4,6 +4,9 @@ Dataset UCI *Default of Credit Card Clients* · 30 000 clients · Taïwan, avril
 
 Tous les chiffres viennent de `run_pipeline.py` (graine 42). Les tableaux sont dans `reports/tables/`, les figures dans `reports/figures/`.
 
+
+> **Version 3 (23/12/2026)** : refus expliqué et réparable, modèle cohérent et modèle lisible (EBM), dans un rapport à part : [`rapport_recours_v3.md`](rapport_recours_v3.md). Ce rapport-ci décrit la version 2, dont les modèles et les chiffres sont inchangés.
+
 ---
 
 ## Synthèse
